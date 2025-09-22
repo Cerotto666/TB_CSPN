@@ -13,11 +13,17 @@ from langchain_core.output_parsers import StrOutputParser
 from decouple import config
 from langchain_core.runnables import RunnableSerializable
 
-from assets.custom_obj import AgentState, BaseLog, WorkerLog
+from assets.custom_obj import AgentState, WorkerLog
 
 from langgraph.types import Command
 from loguru import logger
 
+from assets.helper.costants import (
+    RESTART_WORKER_NAME,
+    NOTIFY_TEAM_WORKER_NAME,
+    DIAGNOSTIC_WORKER_NAME,
+    LOG_WORK_NOTE_WORKER_NAME,
+)
 
 AgentLike = Union[AgentExecutor, RunnableSerializable[dict, Any]]
 def create_agent(llm: BaseChatModel, tools: list, system_prompt: str) -> AgentExecutor:
@@ -162,21 +168,21 @@ def choose_worker_tool(topics: Dict[str, float], incident: Dict) -> Tuple[str, f
 
     # 1) Restart se forte candidato e il ticket non è chiuso
     if t.get("restart_candidate", 0.0) >= 0.70 and state not in {"resolved", "closed"}:
-        return "restart_worker", t["restart_candidate"], "restart_candidate strong and ticket open"
+        return RESTART_WORKER_NAME, t["restart_candidate"], "restart_candidate strong and ticket open"
 
     # 2) Notifica se richiesta esplicita o impatto alto + availability molto alto
     if t.get("notification_required", 0.0) >= 0.70:
         return "notify_team_worker", t["notification_required"], "notification_required strong"
     if impact == 1 and t.get("availability", 0.0) >= 0.85:
-        return "notify_team_worker", t["availability"], "high impact + availability signal"
+        return NOTIFY_TEAM_WORKER_NAME, t["availability"], "high impact + availability signal"
 
     # 3) Diagnostica se richiesto/utile
     if t.get("diagnostics", 0.0) >= 0.60:
-        return "diagnostics_worker", t["diagnostics"], "diagnostics indicated"
+        return DIAGNOSTIC_WORKER_NAME, t["diagnostics"], "diagnostics indicated"
 
     # 4) Fallback: log work note
     conf = max(t.get("incident_management", 0.0), 0.50)
-    return "log_work_note_worker", conf, "fallback to work note"
+    return LOG_WORK_NOTE_WORKER_NAME, conf, "fallback to work note"
 
 def parse_worker_log(raw_output: str | dict) -> WorkerLog | dict | None:
     """

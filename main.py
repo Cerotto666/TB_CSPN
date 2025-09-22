@@ -3,10 +3,11 @@ from typing import List, Dict
 
 from loguru import logger
 
+from assets.helper.logging import print_summary, log_processing
 from assets.custom_obj import BaseLog
 from assets.helper.config_helper import load_settings, log_settings
 from assets.run import process_input
-from assets.helper import log_processing, print_summary
+
 
 logs: List[Dict[str, Dict[str, List[BaseLog]]]] = []
 # Struttura dell'oggetto di log
