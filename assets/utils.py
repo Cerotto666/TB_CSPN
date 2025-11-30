@@ -3,19 +3,19 @@ import json
 import os
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Union, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
+from langchain_classic.agents import create_tool_calling_agent
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain.agents import AgentExecutor, create_openai_tools_agent
 from langchain_core.output_parsers import StrOutputParser
+from langchain_classic.agents import AgentExecutor
 
 from decouple import config
-from langchain_core.runnables import RunnableSerializable
+from langchain_core.runnables import RunnableSerializable, Runnable
 
-from assets.custom_obj import AgentState, WorkerLog
+from assets.custom_obj import WorkerLog
 
-from langgraph.types import Command
 from loguru import logger
 
 from assets.helper.costants import (
@@ -25,8 +25,8 @@ from assets.helper.costants import (
     LOG_WORK_NOTE_WORKER_NAME,
 )
 
-AgentLike = Union[AgentExecutor, RunnableSerializable[dict, Any]]
-def create_agent(llm: BaseChatModel, tools: list, system_prompt: str) -> AgentExecutor:
+
+def create_agent(llm: BaseChatModel, tools: list, system_prompt: str) -> Runnable:
     """
     Crea un agente con tools
     :param llm:
@@ -40,24 +40,19 @@ def create_agent(llm: BaseChatModel, tools: list, system_prompt: str) -> AgentEx
         ("human", "{input}"),
         MessagesPlaceholder(variable_name="agent_scratchpad"),  # richiesto dal tools agent
     ])
-    agent = create_openai_tools_agent(llm, tools, prompt)
-    agent_executor = AgentExecutor(agent=agent, tools=tools)  # type: ignore
+    agent = create_tool_calling_agent(llm, tools, prompt)
+    agent_executor = AgentExecutor(
+        agent=agent,
+        tools=tools,
+        verbose=True,  # opzionale
+    )
+
     return agent_executor
+
 
 def create_chain(llm: BaseChatModel, system_prompt: str) -> RunnableSerializable[dict, Any]:
     logger.debug("Entering the create chain function")
     return ChatPromptTemplate.from_template(system_prompt) | llm | StrOutputParser()
-
-def agent_node(state: AgentState, agent: AgentLike, name: str, field_to_update: str, go_to: str):
-    logger.debug("Entering the agent node function")
-    result = agent.invoke(state)
-    if isinstance(agent, RunnableSerializable):
-        return Command(
-            update={
-                field_to_update: result['field_to_update']
-            },
-            goto=result['go_to']
-        )
 
 
 def set_environment_variables(project_name: str = "") -> None:
@@ -94,7 +89,7 @@ def upload_json_incidents() -> List[Dict]|None:
 
 def upload_topics(strip: bool = True, drop_empty: bool = True)-> List[str]|None:
     """
-    funzione di caricamento di una lista di stinghe
+    funzione di caricamento di una lista di stringhe
     Il file deve avere stringhe separate da virgola
     :return: La lista di stringhe
     """

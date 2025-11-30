@@ -198,6 +198,7 @@ def compose_final_report(settings: AppSettings, output: str) -> str:
     ts_iso = datetime.now().isoformat(timespec="seconds")
     cfg_text = json.dumps(cfg_dict, indent=2, ensure_ascii=False)
     cfg_header = "## Settings (JSON)"
+    summary = output if output.endswith('\n') else output + '\n'
     report = (
         "================= INCIDENT ANALYSIS REPORT =================\n"
         f"Timestamp: {ts_iso}\n"
@@ -205,7 +206,7 @@ def compose_final_report(settings: AppSettings, output: str) -> str:
         f"{cfg_header}\n"
         f"{cfg_text}\n"
         "## Summary\n"
-        f"{output if output.endswith('\n') else output + '\n'}"
+        f"{summary}"
     )
     return report
 

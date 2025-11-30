@@ -1,3 +1,4 @@
+import inspect
 import json
 import time
 import uuid
@@ -236,3 +237,6 @@ def tool_invocation_supervisor_node(state: AgentState) -> Command:
     }
     logger.info("-"*50)
     return Command(update=update, goto="__end__")
+
+if __name__=="__main__":
+    print(inspect.signature(ChatOpenAI))

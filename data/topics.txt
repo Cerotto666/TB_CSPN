@@ -1,1 +1,1 @@
-availability,capacity,deployment,auth,restart_candidate,network,database,latency,config,dependency,notification_required,incident_management,diagnostics
+deployment,config,incident_management,notification_required,database,dependency,restart_candidate,network,capacity,auth,latency,availability,diagnostics
